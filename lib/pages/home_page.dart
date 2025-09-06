@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/item.dart';
 import '../services/items_api.dart';
@@ -15,33 +16,36 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<List<Item>> _future;
   String _query = '';
+  Timer? _deb;
 
   @override
   void initState() {
     super.initState();
-    _future = widget.api.list(); 
+    _future = widget.api.list();
   }
 
- Future<void> _reload() async {
-  final f = widget.api.list(search: _query);
-  setState(() {                 
-    _future = f;
-  });
-  await f;
-}
+  Future<void> _reload() async {
+    final f = widget.api.list(search: _query);
+    setState(() { _future = f; });
+    await f;
+  }
 
-void _onSearch(String v) {
-  _query = v;
-  final f = widget.api.list(search: _query);
-  setState(() {                 
-    _future = f;
-  });
-}
+
+  void _onSearch(String v) {
+    _deb?.cancel();
+    _deb = Timer(const Duration(milliseconds: 450), () {
+      _query = v.trim();
+      // Trigger from the first character; empty string means "show all"
+      final f = widget.api.list(search: _query);
+      setState(() { _future = f; });
+    });
+  }
+
   Future<void> _goCreate() async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => EditPage(api: widget.api)),
     );
-    if (changed == true) await _reload();     
+    if (changed == true) await _reload();
   }
 
   Future<void> _goDetail(Item item) async {
@@ -49,6 +53,12 @@ void _onSearch(String v) {
       MaterialPageRoute(builder: (_) => DetailPage(api: widget.api, itemId: item.id!)),
     );
     if (changed == true) await _reload();
+  }
+
+  @override
+  void dispose() {
+    _deb?.cancel();
+    super.dispose();
   }
 
   @override
@@ -66,7 +76,7 @@ void _onSearch(String v) {
             child: TextField(
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Search by name or main attribute',
+                hintText: 'Search by name/category (type to filter)',
                 border: OutlineInputBorder(),
               ),
               onChanged: _onSearch,
@@ -84,7 +94,6 @@ void _onSearch(String v) {
                 }
                 final items = snap.data ?? const <Item>[];
                 if (items.isEmpty) {
-                  // Keep scrollable so pull-to-refresh still works
                   return RefreshIndicator(
                     onRefresh: _reload,
                     child: ListView(

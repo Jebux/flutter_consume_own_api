@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'services/items_api.dart';
-import 'services/mock_items_api.dart';
 import 'services/http_items_api.dart';
 import 'pages/splash_screen.dart';
 
 void main() {
-  const bool useMock = true; // set to false when your API is ready
-  final ItemsApi api = useMock ? MockItemsApi() : HttpItemsApi();
+  final ItemsApi api = HttpItemsApi(
+    // If you insist on HTTPS on Android and trust the dev cert:
+    // allowSelfSignedDevCert: true,
+  );
   runApp(MyApp(api: api));
 }
 
@@ -17,7 +18,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'API Base App',
+      title: 'Products',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
       home: SplashScreen(api: api),
       debugShowCheckedModeBanner: false,

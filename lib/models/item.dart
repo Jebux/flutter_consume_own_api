@@ -1,40 +1,47 @@
 class Item {
-  final int? id;                // nullable until created on server
+  final int? id;
   String name;
   String? description;
-  Map<String, dynamic>? extra;  // room for unknown API fields
+  double price;
+  String category;
 
   Item({
     this.id,
     required this.name,
     this.description,
-    this.extra,
+    required this.price,
+    required this.category,
   });
 
   factory Item.fromJson(Map<String, dynamic> json) => Item(
         id: (json['id'] as num?)?.toInt(),
-        name: (json['name'] ?? json['title'] ?? '').toString(),
-        description: (json['description'] ?? json['body'])?.toString(),
-        extra: Map<String, dynamic>.from(json)..removeWhere((k, _) => k == 'id' || k == 'name' || k == 'title' || k == 'description' || k == 'body'),
+        name: (json['name'] ?? '').toString(),
+        description: (json['description'])?.toString(),
+        price: (json['price'] as num).toDouble(),
+        category: (json['category'] ?? '').toString(),
       );
 
-  Map<String, dynamic> toJson() {
-    final base = <String, dynamic>{
-      if (id != null) 'id': id,
-      // adapt these keys to your API when you wire it:
-      'name': name,
-      'description': description,
-    };
-    if (extra != null) base.addAll(extra!);
-    return base;
-  }
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        'name': name,
+        'description': description,
+        'price': price,
+        'category': category,
+      };
 
-  Item copyWith({int? id, String? name, String? description, Map<String, dynamic>? extra}) {
+  Item copyWith({
+    int? id,
+    String? name,
+    String? description,
+    double? price,
+    String? category,
+  }) {
     return Item(
       id: id ?? this.id,
       name: name ?? this.name,
       description: description ?? this.description,
-      extra: extra ?? this.extra,
+      price: price ?? this.price,
+      category: category ?? this.category,
     );
   }
 }

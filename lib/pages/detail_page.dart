@@ -38,15 +38,27 @@ class _DetailPageState extends State<DetailPage> {
     if (mounted) Navigator.pop(context, true); // tell Home to refresh
   }
 
+  Future<void> _refresh() async {
+    final f = widget.api.getById(widget.itemId); // start async work
+    setState(() {                                 // ONLY assign state here
+      _future = f;
+    });
+    await f;                                      // optional wait outside
+  }
+
   Future<void> _edit(Item item) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => EditPage(api: widget.api, existing: item)),
     );
     if (changed == true) {
-      setState(() => _future = widget.api.getById(widget.itemId));
+      await _refresh(); // re-fetch detail safely
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated')));
     }
   }
+
+  // Simple price formatter without extra packages
+  String _fmtPrice(double v) => '\$${v.toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {
@@ -67,17 +79,67 @@ class _DetailPageState extends State<DetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Name (headline)
                 Text(item.name, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 8),
-                Text(item.description ?? '—'),
-                const Spacer(),
+
+                // ID + Category line
                 Row(
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: () => _edit(item), child: const Text('Edit'))),
-                    const SizedBox(width: 12),
-                    Expanded(child: FilledButton.tonal(onPressed: _delete, child: const Text('Delete'))),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text('ID: ${item.id ?? '—'}'),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(item.category.isEmpty ? 'No category' : item.category),
+                    ),
                   ],
-                )
+                ),
+
+                const SizedBox(height: 16),
+
+                // Price
+                Text('Price', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(_fmtPrice(item.price), style: Theme.of(context).textTheme.titleLarge),
+
+                const SizedBox(height: 16),
+
+                // Description
+                Text('Description', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(item.description?.trim().isEmpty == true ? '—' : (item.description ?? '—')),
+
+                const Spacer(),
+
+                // Actions
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _edit(item),
+                        child: const Text('Edit'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.tonal(
+                        onPressed: _delete,
+                        child: const Text('Delete'),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           );
